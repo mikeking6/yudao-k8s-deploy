@@ -1,0 +1,79 @@
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: yudao-backend
+  namespace: yudao
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: yudao-backend
+  template:
+    metadata:
+      labels:
+        app: yudao-backend
+    spec:
+      containers:
+        - name: backend
+          image: harbor..com/yudao/backend:0.1.0
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8080
+          env:
+            - name: DB_HOST
+              value: "mysql"            # 如使用外部云DB请改为实际地址
+            - name: DB_PORT
+              value: "3306"
+            - name: DB_USER
+              valueFrom:
+                secretKeyRef:
+                  name: mysql-secret
+                  key: username
+            - name: DB_PASS
+              valueFrom:
+                secretKeyRef:
+                  name: mysql-secret
+                  key: password
+            - name: REDIS_HOST
+              value: "redis"            # 若使用外部Redis请修改
+            - name: REDIS_PORT
+              value: "6379"
+          resources:
+            requests:
+              cpu: "200m"
+              memory: "512Mi"
+            limits:
+              cpu: "500m"
+              memory: "1Gi"
+      imagePullSecrets: []               # 如 Harbor 需要鉴权，配置 imagePullSecrets
+
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: yudao-frontend
+  namespace: yudao
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: yudao-frontend
+  template:
+    metadata:
+      labels:
+        app: yudao-frontend
+    spec:
+      containers:
+        - name: frontend
+          image: harbor..com/yudao/frontend:0.1.0
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 80
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "128Mi"
+            limits:
+              cpu: "300m"
+              memory: "512Mi"
